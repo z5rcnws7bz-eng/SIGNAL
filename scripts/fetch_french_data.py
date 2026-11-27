@@ -38,8 +38,13 @@ def download_french_csv(zip_filename: str) -> pl.DataFrame:
     csv_text = "\n".join(data_lines)
     df = pl.read_csv(io.StringIO(csv_text))
     first_col = df.columns[0]
-    return df.rename({first_col: "date"}).with_columns(
-        pl.col("date").cast(pl.Utf8).str.strptime(pl.Date, "%Y%m%d")
+    numeric_cols = [c for c in df.columns if c != first_col]
+    return (
+        df.rename({first_col: "date"})
+        .with_columns(
+            [pl.col("date").cast(pl.Utf8).str.strptime(pl.Date, "%Y%m%d")]
+            + [pl.col(c).cast(pl.Utf8).str.strip_chars().cast(pl.Float64) for c in numeric_cols]
+        )
     )
 
 
