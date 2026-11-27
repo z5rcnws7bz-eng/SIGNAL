@@ -15,6 +15,17 @@ def split_conformal_quantile(residuals: np.ndarray, alpha: float = 0.10) -> floa
     return float(np.quantile(abs_res, level, method="higher"))
 
 
+def volatility_normalized_scores(
+    residuals: np.ndarray,
+    local_scale: np.ndarray,
+    eps: float = 1e-6,
+) -> np.ndarray:
+    """Normalize absolute residuals by causal local volatility estimates."""
+    abs_res = np.abs(np.asarray(residuals, dtype=float))
+    scale = np.maximum(np.asarray(local_scale, dtype=float), eps)
+    return abs_res / scale
+
+
 class AdaptiveConformalPredictor:
     """Adaptive Conformal Inference (Gibbs & Candes, 2021) for nonstationary streams."""
 
@@ -35,3 +46,15 @@ class AdaptiveConformalPredictor:
         """Construct prediction interval [lower, upper] using current alpha_t."""
         q = split_conformal_quantile(calibration_residuals, alpha=self.alpha_t)
         return float(y_pred - q), float(y_pred + q)
+
+    def normalized_interval(
+        self,
+        y_pred: float,
+        normalized_scores: np.ndarray,
+        current_scale: float,
+        eps: float = 1e-6,
+    ) -> tuple[float, float]:
+        """Construct heteroskedastic interval scaled by causal local volatility."""
+        q_norm = split_conformal_quantile(normalized_scores, alpha=self.alpha_t)
+        half_width = q_norm * max(float(current_scale), eps)
+        return float(y_pred - half_width), float(y_pred + half_width)

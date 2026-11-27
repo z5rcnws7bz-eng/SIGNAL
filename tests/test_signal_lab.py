@@ -2,14 +2,28 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
+from signal_lab.adaptation import AdaptationBudget
 from signal_lab.decision import selective_risk_coverage
-from signal_lab.evaluation.metrics import empirical_coverage, weighted_zero_mean_r2
-from signal_lab.evaluation.splits import walk_forward_splits
-from signal_lab.models import OnlineSGDBaseline, RidgeBaseline, ZeroBaseline
-from signal_lab.uncertainty import AdaptiveConformalPredictor, split_conformal_quantile
+from signal_lab.evaluation import (
+    SequentialEvaluator,
+    block_bootstrap_ci,
+    diebold_mariano_test,
+    empirical_coverage,
+    log_experiment_run,
+    walk_forward_splits,
+    weighted_zero_mean_r2,
+)
+from signal_lab.models import EWMARidgeBaseline, OnlineSGDBaseline, RidgeBaseline, ZeroBaseline
+from signal_lab.uncertainty import (
+    AdaptiveConformalPredictor,
+    split_conformal_quantile,
+    volatility_normalized_scores,
+)
 
 
 def test_weighted_zero_mean_r2_zero_baseline() -> None:
@@ -66,3 +80,51 @@ def test_baselines_and_selective_risk_coverage() -> None:
     rc = selective_risk_coverage(y[80:], pred, unc, coverages=(1.0, 0.5))
     assert rc[1]["mse"] <= rc[0]["mse"]
     assert empirical_coverage(y[80:], pred - 1.0, pred + 1.0) > 0.5
+
+
+def test_ewma_ridge_and_sequential_evaluator_delayed_labels() -> None:
+    rng = np.random.default_rng(7)
+    n_days = 12
+    dates = np.repeat(np.arange(n_days), 5)
+    X = rng.normal(size=(n_days * 5, 3))
+    y = 0.6 * X[:, 0] + 0.05 * rng.normal(size=n_days * 5)
+
+    model = EWMARidgeBaseline(alpha=1.0, decay=0.95).fit(X[:15], y[:15])
+    evaluator = SequentialEvaluator(label_delay_steps=1, scheduled_interval=2)
+    budget = AdaptationBudget(max_updates=3)
+    res = evaluator.run(model, X[15:], y[15:], dates[15:], budget=budget)
+
+    assert res.y_pred.shape == y[15:].shape
+    assert res.updates_used == 3
+    assert res.r2_weighted > 0.7
+    assert np.all(res.latencies_ms >= 0.0)
+    assert res.peak_memory_mb > 0.0
+
+
+def test_volatility_normalized_aci_and_stats_and_logger(tmp_path: Path) -> None:
+    residuals = np.array([0.2, 0.4, 0.6, 0.8, 1.0])
+    scales = np.array([0.5, 0.5, 1.0, 1.0, 2.0])
+    scores = volatility_normalized_scores(residuals, scales)
+    assert scores.shape == residuals.shape
+
+    aci = AdaptiveConformalPredictor(alpha=0.20, gamma=0.05)
+    lo, hi = aci.normalized_interval(0.0, scores, current_scale=2.0)
+    assert lo < 0.0 < hi
+
+    mean, ci_lo, ci_hi = block_bootstrap_ci(np.ones(40), block_size=5, n_bootstrap=50)
+    assert mean == pytest.approx(1.0)
+    assert ci_lo <= mean <= ci_hi
+
+    dm_stat, p_val = diebold_mariano_test(np.ones(50) * 0.1, np.ones(50) * 0.5)
+    assert dm_stat < 0.0
+    assert p_val < 0.05
+
+    log_path = log_experiment_run(
+        run_id="test_run",
+        model_name="EWMARidgeBaseline",
+        dataset_name="synthetic",
+        metrics={"r2": 0.85},
+        output_dir=tmp_path,
+        is_synthetic=True,
+    )
+    assert log_path.exists()

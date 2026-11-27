@@ -13,8 +13,8 @@ from signal_lab.evaluation.metrics import (
 from signal_lab.evaluation.splits import WalkForwardSplit, walk_forward_splits
 
 __all__ = [
-    "__version__",
     "WalkForwardSplit",
+    "__version__",
     "empirical_coverage",
     "mae",
     "mean_interval_width",
