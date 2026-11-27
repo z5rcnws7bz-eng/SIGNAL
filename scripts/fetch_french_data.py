@@ -13,6 +13,7 @@ FRENCH_BASE_URL = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp"
 SERIES = {
     "ff5_daily": "F-F_Research_Data_5_Factors_2x3_daily_CSV.zip",
     "mom_daily": "F-F_Momentum_Factor_daily_CSV.zip",
+    "ind49_daily": "49_Industry_Portfolios_daily_CSV.zip",
 }
 
 
@@ -43,7 +44,13 @@ def download_french_csv(zip_filename: str) -> pl.DataFrame:
         df.rename({first_col: "date"})
         .with_columns(
             [pl.col("date").cast(pl.Utf8).str.strptime(pl.Date, "%Y%m%d")]
-            + [pl.col(c).cast(pl.Utf8).str.strip_chars().cast(pl.Float64) for c in numeric_cols]
+            + [
+                pl.when(pl.col(c).cast(pl.Utf8).str.strip_chars().cast(pl.Float64) <= -99.0)
+                .then(None)
+                .otherwise(pl.col(c).cast(pl.Utf8).str.strip_chars().cast(pl.Float64))
+                .alias(c)
+                for c in numeric_cols
+            ]
         )
     )
 
