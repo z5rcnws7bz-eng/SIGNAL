@@ -1,0 +1,29 @@
+# SIGNAL Evaluation & Visualization Configuration
+evaluation:
+  primary_metric: "weighted_zero_mean_r2"
+  secondary_metrics:
+    - "mae"
+    - "rmse"
+    - "rank_ic"
+    - "empirical_coverage"
+    - "mean_interval_width"
+    - "worst_regime_error"
+    - "adaptation_recovery_time"
+    - "p95_latency_ms"
+    - "p99_latency_ms"
+    - "peak_memory_mb"
+
+splits:
+  strategy: "chronological_walk_forward"
+  embargo_days: 1
+  locked_holdout_fraction: 0.15
+
+visualization:
+  palette:
+    accent: "#E06D2B"
+    charcoal: "#22252A"
+    cream: "#FAF7F2"
+    white: "#FFFFFF"
+    muted: "#6B7280"
+  formats: ["svg", "pdf", "png"]
+  dpi: 300

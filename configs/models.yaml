@@ -1,0 +1,28 @@
+# SIGNAL Model Configurations
+seed: 42
+
+baselines:
+  zero:
+    type: "ZeroBaseline"
+  ridge:
+    type: "RidgeBaseline"
+    alpha: 1.0
+  online_sgd:
+    type: "OnlineSGDBaseline"
+    learning_rate: 0.01
+    l2_penalty: 1e-4
+
+tree_models:
+  lightgbm:
+    enabled: false
+    note: "Enable after Phase I & II statistical baselines are verified"
+  xgboost:
+    enabled: false
+
+neural_models:
+  mlp:
+    enabled: false
+  gru:
+    enabled: false
+  patchtst:
+    enabled: false

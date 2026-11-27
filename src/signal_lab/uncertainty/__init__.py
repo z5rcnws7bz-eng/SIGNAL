@@ -1,0 +1,37 @@
+"""SIGNAL.TRUST: Split conformal prediction and Adaptive Conformal Inference (ACI)."""
+
+from __future__ import annotations
+
+import numpy as np
+
+
+def split_conformal_quantile(residuals: np.ndarray, alpha: float = 0.10) -> float:
+    """Compute finite-sample split conformal quantile at miscoverage level alpha."""
+    abs_res = np.abs(np.asarray(residuals, dtype=float))
+    n = abs_res.size
+    if n == 0:
+        raise ValueError("Calibration residuals cannot be empty.")
+    level = min(max(np.ceil((n + 1) * (1.0 - alpha)) / n, 0.0), 1.0)
+    return float(np.quantile(abs_res, level, method="higher"))
+
+
+class AdaptiveConformalPredictor:
+    """Adaptive Conformal Inference (Gibbs & Candes, 2021) for nonstationary streams."""
+
+    def __init__(self, alpha: float = 0.10, gamma: float = 0.05) -> None:
+        if not 0.0 < alpha < 1.0:
+            raise ValueError("alpha must be in (0, 1).")
+        self.target_alpha = alpha
+        self.alpha_t = alpha
+        self.gamma = gamma
+
+    def update(self, y_true: float, lower: float, upper: float) -> float:
+        """Update effective miscoverage level alpha_t after observing delayed outcome."""
+        err_t = float(y_true < lower or y_true > upper)
+        self.alpha_t = float(np.clip(self.alpha_t + self.gamma * (self.target_alpha - err_t), 0.001, 0.999))
+        return self.alpha_t
+
+    def interval(self, y_pred: float, calibration_residuals: np.ndarray) -> tuple[float, float]:
+        """Construct prediction interval [lower, upper] using current alpha_t."""
+        q = split_conformal_quantile(calibration_residuals, alpha=self.alpha_t)
+        return float(y_pred - q), float(y_pred + q)

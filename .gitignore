@@ -1,0 +1,76 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Data & Credentials (never commit restricted datasets or secrets)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/external/*
+!data/external/.gitkeep
+data/synthetic/*
+!data/synthetic/.gitkeep
+*.parquet
+*.csv
+*.feather
+*.arrow
+*.duckdb
+*.db
+.env
+.env.*
+kaggle.json
+*.pem
+*.key
+
+# Large model artifacts & experiment runs
+artifacts/models/*
+!artifacts/models/.gitkeep
+experiments/predictions/*
+!experiments/predictions/.gitkeep
+experiments/logs/*
+!experiments/logs/.gitkeep
+mlruns/
+
+# LaTeX build artifacts
+manuscript/*.aux
+manuscript/*.bbl
+manuscript/*.blg
+manuscript/*.log
+manuscript/*.out
+manuscript/*.toc
+manuscript/*.fdb_latexmk
+manuscript/*.fls
+manuscript/*.synctex.gz
+
+# OS
+.DS_Store
+Thumbs.db

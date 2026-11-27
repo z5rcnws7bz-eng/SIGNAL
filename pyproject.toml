@@ -1,0 +1,49 @@
+[project]
+name = "signal-lab"
+version = "0.1.0"
+description = "SIGNAL (qevora.finance): Adaptive Financial Machine Learning Under Distribution Shift"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "polars>=1.0",
+    "duckdb>=1.0",
+    "pyarrow>=16.0",
+    "scikit-learn>=1.5",
+    "scipy>=1.13",
+    "matplotlib>=3.9",
+    "pyyaml>=6.0",
+    "nbformat>=5.10",
+]
+
+[project.optional-dependencies]
+ml = [
+    "lightgbm>=4.4",
+    "xgboost>=2.1",
+    "torch>=2.3",
+    "river>=0.21",
+    "mapie>=0.8",
+    "ruptures>=1.1",
+]
+dev = [
+    "pytest>=8.2",
+    "ruff>=0.5",
+    "ipykernel>=6.29",
+    "jupyter>=1.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/signal_lab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

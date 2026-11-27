@@ -1,0 +1,63 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{graphicx}
+
+\title{Adaptive Financial Machine Learning Under Distribution Shift:\\
+Uncertainty-Aware Forecasting and Regime Generalization in Nonstationary Markets}
+\author{SIGNAL Research Project (\texttt{qevora.finance})}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\textit{[DRAFT --- Results and conclusions remain pending until empirical experiments are completed.]}
+Financial markets are inherently nonstationary: statistical relationships learned from historical data decay or invert across shifting macroeconomic and microstructure regimes. We present SIGNAL, a reproducible computational benchmark investigating whether drift-adaptive learning, regime identification, and Adaptive Conformal Inference (ACI) improve out-of-sample forecasting robustness and selective prediction reliability under delayed ground-truth feedback and matched computational budgets.
+\end{abstract}
+
+\section{Introduction}
+% Motivate nonstationarity in quantitative finance and contrast static vs. adaptive uncertainty-aware pipelines.
+
+\section{Related Work}
+% Cover online learning, adaptive conformal inference (Gibbs & Candes, 2021), regime-switching models, and financial ML benchmarks (Jane Street, OFR FTSFR, Kenneth French Data Library).
+
+\section{Mathematical Foundations}
+\subsection{Weighted Zero-Mean Evaluation}
+Following the Jane Street Real-Time Market Data Forecasting benchmark, predictive accuracy is evaluated via the weighted zero-mean $R_w^2$:
+\begin{equation}
+R_w^2 = 1 - \frac{\sum_{i=1}^{n} w_i (y_i - \hat{y}_i)^2}{\sum_{i=1}^{n} w_i y_i^2}.
+\end{equation}
+
+\subsection{Adaptive Conformal Inference}
+Under distribution shift, Adaptive Conformal Inference updates the miscoverage level $\alpha_t$ online:
+\begin{equation}
+\alpha_{t+1} = \alpha_t + \gamma \left(\alpha - \mathbb{I}\{y_t \notin \hat{C}_t(x_t)\}\right).
+\end{equation}
+
+\section{Materials and Methods}
+% Independent benchmarks: Dataset A (Jane Street), Dataset B (U.S. Treasury OFR FTSFR), Dataset C (Kenneth R. French Data Library).
+
+\section{Experimental Design}
+% Chronological walk-forward evaluation, causal feature engineering, delayed-label simulation, matched update budgets, and locked holdout.
+
+\section{Results}
+\textit{[Pending empirical execution of Phases I--V.]}
+
+\section{Discussion}
+\textit{[Pending empirical results.]}
+
+\section{Limitations}
+% Anonymization of Jane Street features/targets, non-tradability of responder_6, delayed-label assumptions, and compute constraints.
+
+\section{Conclusion}
+\textit{[Pending empirical results.]}
+
+\section{Reproducibility Statement}
+All reusable code is versioned in \texttt{src/signal\_lab/}, configuration files in \texttt{configs/}, unit tests in \texttt{tests/}, and 30 structured notebooks in \texttt{notebooks/}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

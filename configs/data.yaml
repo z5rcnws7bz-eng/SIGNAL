@@ -1,0 +1,35 @@
+# SIGNAL Data Configuration
+datasets:
+  jane_street:
+    name: "Jane Street Real-Time Market Data Forecasting"
+    source: "https://www.kaggle.com/competitions/jane-street-real-time-market-data-forecasting"
+    local_dir: "data/raw/jane_street"
+    target: "responder_6"
+    weight_col: "weight"
+    time_cols: ["date_id", "time_id"]
+    entity_col: "symbol_id"
+    n_features: 79
+    label_delay_days: 1
+    anonymized: true
+
+  ofr_ftsfr:
+    name: "U.S. Treasury OFR Financial Time-Series Forecasting Repository"
+    source: "https://github.com/jmbejara/ftsfr"
+    local_dir: "data/external/ofr_ftsfr"
+    public_only: true
+    separate_validation: true
+
+  kenneth_french:
+    name: "Kenneth R. French Data Library (Fama-French 5-Factor + Momentum & 49 Industry Portfolios)"
+    source: "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
+    local_dir: "data/external/kenneth_french"
+    series:
+      - "F-F_Research_Data_5_Factors_2x3_daily"
+      - "F-F_Momentum_Factor_daily"
+      - "49_Industry_Portfolios_daily"
+    separate_validation: true
+    interpretable_regimes: true
+
+memory_budget_gb: 16
+preferred_engine: "polars"
+storage_format: "parquet"
