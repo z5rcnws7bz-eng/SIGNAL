@@ -1,121 +1,118 @@
-\documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+% ACM International Conference on AI in Finance (ICAIF) / acmart sigconf template
+% For blind peer review, replace `nonacm` with `review,anonymous`.
+\documentclass[sigconf,nonacm]{acmart}
+
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
-\usepackage{hyperref}
 \usepackage{graphicx}
 
-\title{Adaptive Financial Machine Learning Under Distribution Shift:\\
-Uncertainty-Aware Forecasting and Regime Generalization in Nonstationary Markets}
-\author{SIGNAL Research Project (\texttt{qevora.finance})}
-\date{\today}
+\title{Adaptive Financial Machine Learning Under Distribution Shift: Uncertainty-Aware Forecasting and Regime Generalization in Nonstationary Markets}
+
+\author{SIGNAL Research Project}
+\affiliation{%
+  \institution{qevora.finance}
+  \country{USA}
+}
+\email{research@qevora.finance}
+
+\begin{abstract}
+Financial markets are inherently nonstationary: statistical relationships learned from historical data decay or invert across shifting macroeconomic and microstructure regimes. We present \textsc{Signal}, a reproducible computational benchmark investigating whether drift-triggered model adaptation and Adaptive Conformal Inference (ACI) improve out-of-sample forecasting and uncertainty reliability under delayed ground-truth feedback and matched computational budgets. Across three independent financial benchmarks---Dataset~A (Jane Street intraday \texttt{responder\_6}, $11{,}802{,}114$ rows across \texttt{date\_id} $0\text{--}679$), Dataset~B (U.S.\ Treasury OFR FTSFR Federal Reserve yield curve, $13{,}787$ daily observations), and Dataset~C (Kenneth R.\ French Daily Factors and 49-Industry Portfolios, $1975\text{--}2026$)---we observe two consistent empirical findings. First, naive frequent adaptation degrades point accuracy on low-signal daily returns, whereas a variance-reducing ensemble (\texttt{Blend3}: Ridge + LightGBM + XGBoost) preserves positive weighted zero-mean $R_w^2$ on Jane Street even when individual models degrade under long-horizon shift ($R_w^2 = +0.00167$ on unseen \texttt{partition\_id=3}, $4.02\text{M}$ rows, within a $2.23\text{ GB}$ peak memory footprint). Second, static split conformal intervals under-cover during volatility spikes ($73.1\%\text{--}85.0\%$ vs.\ $90\%$ target), whereas ACI and row-level Conformalized Quantile Regression (CQR+ACI) maintain near-nominal coverage ($89.7\%\text{--}90.4\%$) and enable monotonic $43.1\%\text{--}63.0\%$ MSE reductions via selective abstention.
+\end{abstract}
+
+\keywords{nonstationary time series, adaptive conformal inference, distribution shift, quantitative finance, selective prediction}
 
 \begin{document}
 \maketitle
 
-\begin{abstract}
-\textit{[DRAFT --- Results and conclusions remain pending until empirical experiments are completed.]}
-Financial markets are inherently nonstationary: statistical relationships learned from historical data decay or invert across shifting macroeconomic and microstructure regimes. We present SIGNAL, a reproducible computational benchmark investigating whether drift-adaptive learning, regime identification, and Adaptive Conformal Inference (ACI) improve out-of-sample forecasting robustness and selective prediction reliability under delayed ground-truth feedback and matched computational budgets.
-\end{abstract}
-
 \section{Introduction}
-% Motivate nonstationarity in quantitative finance and contrast static vs. adaptive uncertainty-aware pipelines.
+Supervised machine learning models deployed in quantitative finance face continuous distribution shift: volatility clusters, factor premia rotate, and microstructure relationships decay after deployment. Conventional pipelines train static models on historical windows, issue point predictions without calibrated uncertainty, and retrain on fixed calendar schedules regardless of computational cost or regime change.
+
+This paper investigates whether combining causal drift detection, budget-constrained adaptation, and online uncertainty calibration improves forecasting robustness in realistic financial environments where ground-truth labels arrive with delay ($\Delta \ge 1$ trading day) and compute is bounded ($16\text{ GB}$ RAM). Rather than claiming alpha generation, \textsc{Signal} provides a reproducible benchmark quantifying when adaptive learning helps, when it overfits noise, and how calibrated uncertainty enables reliable abstention.
 
 \section{Related Work}
-% Cover online learning, adaptive conformal inference (Gibbs & Candes, 2021), regime-switching models, and financial ML benchmarks (Jane Street, OFR FTSFR, Kenneth French Data Library).
+Our uncertainty framework builds on distribution-free split conformal prediction and Adaptive Conformal Inference (ACI)~\cite{gibbs2021adaptive}, which dynamically adjusts miscoverage levels under nonstationarity, alongside Conformalized Quantile Regression (CQR)~\cite{romano2019conformalized}. On the empirical financial forecasting side, we ground our evaluation in the U.S.\ Treasury OFR Financial Time-Series Forecasting Repository (FTSFR)~\cite{ofr2026ftsfr}, canonical Fama-French factor/industry benchmarks~\cite{frenchdatalibrary}, and Jane Street's intraday market forecasting benchmark.
 
 \section{Mathematical Foundations}
 \subsection{Weighted Zero-Mean Evaluation}
-Following the Jane Street Real-Time Market Data Forecasting benchmark, predictive accuracy is evaluated via the weighted zero-mean $R_w^2$:
+Following the Jane Street benchmark, point forecasting accuracy is measured by the sample-weighted zero-mean $R_w^2$:
 \begin{equation}
-R_w^2 = 1 - \frac{\sum_{i=1}^{n} w_i (y_i - \hat{y}_i)^2}{\sum_{i=1}^{n} w_i y_i^2}.
+R_w^2 = 1 - \frac{\sum_{i=1}^{n} w_i (y_i - \hat{y}_i)^2}{\sum_{i=1}^{n} w_i y_i^2},
 \end{equation}
+where $R_w^2 = 0$ corresponds to the zero-prediction baseline.
 
-\subsection{Adaptive Conformal Inference}
-Under distribution shift, Adaptive Conformal Inference updates the miscoverage level $\alpha_t$ online:
+\subsection{Adaptive Conformal Inference \& CQR}
+Given target miscoverage $\alpha \in (0,1)$ and step size $\gamma > 0$, ACI updates the effective miscoverage level $\alpha_t$ online after observing delayed feedback~\cite{gibbs2021adaptive}:
 \begin{equation}
 \alpha_{t+1} = \alpha_t + \gamma \left(\alpha - \mathbb{I}\{y_t \notin \hat{C}_t(x_t)\}\right).
 \end{equation}
+For heteroskedastic financial series, we evaluate both volatility-normalized residuals $s_t = |y_t - \hat{y}_t| / (\hat{\sigma}_t + \epsilon)$ and row-level CQR nonconformity scores $E_i = \max(\hat{q}_{\alpha/2}(x_i) - y_i,\, y_i - \hat{q}_{1-\alpha/2}(x_i))$~\cite{romano2019conformalized}.
+
+\subsection{Covariate Drift \& Significance}
+Distribution shifts are monitored causally via the Population Stability Index (PSI) on rolling feature/volatility distributions. Forecast loss differentials are tested with the two-sided Diebold-Mariano (DM) statistic~\cite{diebold1995comparing} using Newey-West HAC variance and moving-block bootstrap confidence intervals.
 
 \section{Materials and Methods}
-% Independent benchmarks: Dataset A (Jane Street), Dataset B (U.S. Treasury OFR FTSFR), Dataset C (Kenneth R. French Data Library).
+To prevent cross-domain contamination, all three datasets are evaluated as independent benchmarks:
+\begin{itemize}
+  \item \textbf{Dataset A (Jane Street)}: Intraday anonymized market data (\texttt{partition\_id=0..3}, $11{,}802{,}114$ rows, \texttt{date\_id} $0\text{--}679$, $29$ symbols, $79$ features, target \texttt{responder\_6}).
+  \item \textbf{Dataset B (OFR FTSFR)}: Federal Reserve GSW zero-coupon Treasury yield curve (\texttt{fed\_yield\_curve}, $13{,}787$ daily rows), predicting daily 10-year yield changes ($\Delta \text{SVENY10}$).
+  \item \textbf{Dataset C (Kenneth French)}: Daily Fama-French 5 Factors, Momentum, and 49 Industry Portfolios ($1975\text{--}2026$, $639{,}156$ panel rows).
+\end{itemize}
+All feature engineering (\texttt{add\_causal\_rolling\_features}, \texttt{add\_lagged\_responder\_features}, \texttt{add\_cross\_sectional\_and\_time\_features}) is strictly causal, and all sequential evaluations enforce $\Delta \ge 1$-day delayed label feedback via \texttt{SequentialEvaluator}.
 
 \section{Experimental Design}
-% Chronological walk-forward evaluation, causal feature engineering, delayed-label simulation, matched update budgets, and locked holdout.
+Models are compared at matched adaptation budgets (\texttt{AdaptationBudget}) across chronological walk-forward splits with untouched locked final holdouts: \texttt{2018--2026} ($95{,}893$ rows) for Dataset~C, and \texttt{date\_id} $432\text{--}509$ ($1.50\text{M}$ rows) plus out-of-core \texttt{partition\_id=3} ($4.02\text{M}$ rows) for Dataset~A.
 
 \section{Results}
-\textit{[Empirical results below span all three independent benchmarks: Dataset A (Jane Street Real-Time Market Data, \texttt{partition\_id=0}), Dataset B (OFR FTSFR Fed Yield Curve), and Dataset C (Kenneth R. French Daily Factors and 49-Industry Portfolios, 1975--2026).]}
 
-\begin{table}[h]
+\subsection{Dataset C: 49-Industry Panel \& Regime Breakdown}
+\begin{table*}[t]
 \centering
-\caption{49-Industry Cross-Sectional Panel: Validation (1995--2018) and Locked Holdout (2018--2026) at Matched Update Budgets.}
-\begin{tabular}{lcccc}
+\caption{Dataset C (49-Industry Panel): Validation (1995--2018, $287{,}630$ rows) and Locked Holdout (2018--2026, $95{,}893$ rows).}
+\label{tab:ind49}
+\begin{tabular}{lccccrr}
 \toprule
-Model & Val $R_w^2$ & Val Rank IC & Holdout $R_w^2$ & Holdout Rank IC \\
+Model & Val $R_w^2$ & Val Rank IC & Holdout $R_w^2$ & Holdout Rank IC & Updates & P95 Latency \\
 \midrule
-Zero Baseline & $0.00000$ & $0.0000$ & $0.00000$ & $0.0000$ \\
-Static Ridge & $-0.02173$ & $-0.0010$ & $-0.00602$ & $-0.0128$ \\
-Drift EWMA Ridge & $-0.01024$ & $-0.0054$ & $-0.01388$ & $+0.0028$ \\
-Static LightGBM & $-0.01509$ & $+0.0107$ & $-0.02570$ & $+0.0114$ \\
-Scheduled LightGBM & $-0.02236$ & $+0.0118$ & $-0.02288$ & $+0.0122$ \\
-Drift LightGBM & $-0.01303$ & $+0.0017$ & $-0.02272$ & $+0.0127$ \\
+Zero Baseline & $0.00000$ & $0.0000$ & $0.00000$ & $0.0000$ & $0$ & $0.00\text{ ms}$ \\
+Static Ridge & $-0.02173$ & $-0.0010$ & $-0.00602$ & $-0.0128$ & $0$ & $0.22\text{ ms}$ \\
+Drift EWMA Ridge & $-0.01024$ & $-0.0054$ & $-0.01388$ & $+0.0028$ & $10$ & $0.21\text{ ms}$ \\
+Static LightGBM~\cite{ke2017lightgbm} & $-0.01509$ & $+0.0107$ & $-0.02570$ & $+0.0114$ & $0$ & $0.84\text{ ms}$ \\
+Scheduled LightGBM & $-0.02236$ & $+0.0118$ & $-0.02288$ & $+0.0122$ & $10$ & $1.37\text{ ms}$ \\
+Drift LightGBM & $-0.01303$ & $+0.0017$ & $-0.02272$ & $+0.0127$ & $10$ & $1.53\text{ ms}$ \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-On uncertainty calibration at $\alpha = 0.10$ (90\% target coverage), Static Split Conformal under-covered on both validation ($73.1\%$) and locked holdout ($85.0\%$), whereas Volatility-Normalized ACI maintained $89.8\%$ (validation) and $89.9\%$ (holdout, $\gamma=0.05$) coverage and reduced MSE by $63\%$ on daily market factors at $50\%$ selective coverage.
+Table~\ref{tab:ind49} shows that on low-SNR daily equity returns, no parametric model beats the Zero baseline in raw $R_w^2$, though Drift-Triggered LightGBM outperforms Static LightGBM on validation ($\text{DM} = -3.156$, $p = 0.0016$) and holdout ($\text{DM} = -1.853$, $p = 0.0639$). On 90\% interval calibration, Static Conformal under-covered ($73.1\%$ validation; $85.0\%$ holdout; $81.2\%$ in High-Vol holdout regimes), whereas ACI maintained $89.6\%$ validation coverage and balanced regime coverage ($87.1\%\text{--}91.1\%$, Figure~\ref{fig:regime}). On daily \texttt{Mkt-RF}, selective abstention via Volatility-Normalized ACI reduced MSE by $63.0\%$ ($1.6248 \to 0.5991$) at $50\%$ coverage.
 
-\begin{figure}[ht]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=0.85\linewidth]{../artifacts/figures/publication/fig03_regime_volatility_psi.pdf}
-\caption{Cross-sectional 20-day realized volatility and causal Population Stability Index (PSI) drift detection across 1995--2026.}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.85\linewidth]{../artifacts/figures/publication/fig04_adaptive_prediction_intervals.pdf}
-\caption{Dynamic interval expansion of Volatility-Normalized ACI vs.\ fixed-width Static Conformal during the 2020 COVID-19 shock.}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.82\linewidth]{../artifacts/figures/publication/fig05_efficiency_pareto_frontier.pdf}
-\caption{Out-of-sample RMSE versus P95 per-day inference latency across static, scheduled, and drift-triggered models.}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.92\linewidth]{../artifacts/figures/publication/fig06_regime_comparison.pdf}
+\includegraphics[width=0.88\linewidth]{../artifacts/figures/publication/fig06_regime_comparison.pdf}
 \caption{Locked holdout (2018--2026) regime-stratified RMSE and empirical coverage across Low, Normal, and High volatility regimes.}
-\end{figure}
+\label{fig:regime}
+\end{figure*}
 
-\subsection{Independent Cross-Market Validation (OFR FTSFR Fed Yield Curve)}
-On daily 10-year zero-coupon Treasury yield changes ($n_{\text{train}}=5{,}116$, $n_{\text{eval}}=5{,}116$), the Zero baseline ($R_w^2 = 0.00000$, $\text{RMSE}=0.05878$) outperformed Static Ridge ($-0.00248$), Drift EWMA Ridge ($-0.05107$), PatchTST ($-0.05514$), GRU ($-0.09806$), and MLP ($-0.10552$). On 90\% interval calibration, Static Conformal dropped to $73.2\%$ coverage, whereas ACI ($89.7\%$) and Volatility-Normalized ACI ($90.0\%$) maintained nominal reliability across interest-rate regimes.
+\subsection{Dataset B: OFR FTSFR Fed Yield Curve}
+On daily 10-year zero-coupon Treasury yield changes ($n_{\text{train}}=5{,}116$, $n_{\text{eval}}=5{,}116$), the Zero baseline ($R_w^2 = 0.00000$, $\text{RMSE}=0.05878$) outperformed Static Ridge ($-0.00248$), Drift EWMA Ridge ($-0.05107$), PatchTST ($-0.05514$), GRU ($-0.09806$), and MLP ($-0.10552$). Static Conformal dropped to $73.2\%$ coverage, whereas ACI ($89.7\%$) and Volatility-Normalized ACI ($90.0\%$) maintained nominal reliability.
 
-\subsection{Primary Intraday Benchmark (Jane Street \texttt{partition\_id=0})}
-On Jane Street's intraday \texttt{responder\_6} target ($1{,}944{,}210$ rows across \texttt{date\_id} $0\text{--}169$), Static Ridge ($R_w^2 = +0.00970$, $\text{Rank IC} = +0.1000$) and Drift-Triggered LightGBM ($R_w^2 = +0.00718$, $\text{Rank IC} = +0.1116$) outperformed the Zero baseline on validation (\texttt{date\_id} $100\text{--}144$), and Static LightGBM achieved $R_w^2 = +0.00844$ ($\text{Rank IC} = +0.1024$) on the locked holdout (\texttt{date\_id} $145\text{--}169$). Incorporating causal 1-day lagged responders and blending Ridge with Drift-Triggered LightGBM (50/50) further improved performance to $R_w^2 = +0.01042$ ($\text{Rank IC} = +0.1116$, $\text{DM} = -13.066$, $p < 0.0001$) on validation and $R_w^2 = +0.01115$ ($\text{Rank IC} = +0.1144$) on the locked holdout. At 90\% target coverage, ACI achieved $90.0\%$ empirical coverage ($\text{width}=0.1852$) and Volatility-Normalized ACI achieved $93.3\%$ coverage with the tightest mean width ($0.1790$).
+\subsection{Dataset A: Jane Street Intraday \texttt{responder\_6}}
+On \texttt{partition\_id=0} ($1{,}944{,}210$ rows, \texttt{date\_id} $0\text{--}169$), incorporating causal 1-day lagged responders and blending Ridge with Drift LightGBM (\texttt{Blend50}) improved validation $R_w^2$ to $+0.01042$ ($\text{Rank IC} = +0.1116$, $\text{DM} = -13.066$, $p < 0.0001$) and locked holdout (\texttt{date\_id} $145\text{--}169$) to $R_w^2 = +0.01115$ ($\text{Rank IC} = +0.1144$).
 
-\begin{figure}[ht]
+Scaling to \texttt{partitions 0--2} ($7{,}785{,}330$ rows, $103$ features including cross-sectional $z$-scores and cyclical \texttt{time\_id}, $7.89\text{ GB}$ peak RSS) revealed stronger long-horizon shift: on the $1.50\text{M}$-row holdout (\texttt{date\_id} $432\text{--}509$), Ridge ($-0.00707$) and LightGBM ($-0.00978$) turned negative while XGBoost~\cite{chen2016xgboost} ($+0.00514$) and \texttt{Blend3} ($+0.00382$) stayed positive. Row-level CQR+ACI achieved $89.9\%$ coverage across $1.50\text{M}$ predictions and cut MSE by $43.1\%$ ($0.8158 \to 0.4640$) at $50\%$ selective coverage. Finally, streaming unseen \texttt{partition\_id=3} ($4{,}016{,}784$ rows, \texttt{date\_id} $510\text{--}679$, $2.23\text{ GB}$ peak RSS) confirmed that \texttt{Blend3} ($R_w^2 = +0.00167$) remained positive even when all three individual models scored negative (Ridge $-0.00183$, LightGBM $-0.00103$, XGBoost $-0.00480$).
+
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.82\linewidth]{../artifacts/figures/publication/fig07_jane_street_benchmark.pdf}
-\caption{Dataset A (Jane Street \texttt{partition\_id=0}, \texttt{date\_id} 100--144): Weighted zero-mean $R_w^2$ across static, drift-triggered, scheduled, and neural baselines.}
+\includegraphics[width=\linewidth]{../artifacts/figures/publication/fig07_jane_street_benchmark.pdf}
+\caption{Dataset A (\texttt{partition\_id=0}, \texttt{date\_id} 100--144): Weighted zero-mean $R_w^2$ across model families.}
+\label{fig:js}
 \end{figure}
 
-\subsection{Multi-Partition Scaling \& Row-Level CQR+ACI (Jane Street \texttt{partitions 0--2})}
-Scaling to $7{,}785{,}330$ rows (\texttt{date\_id} $0\text{--}509$, $103$ features including cross-sectional $z$-scores, cyclical \texttt{time\_id}, and causal 1-day lagged responders) within a $7.9\text{ GB}$ peak memory footprint revealed stronger long-horizon nonstationarity: on the $1{,}502{,}730$-row locked holdout (\texttt{date\_id} $432\text{--}509$), Ridge ($-0.00707$) and LightGBM ($-0.00978$) degraded below Zero, whereas XGBoost ($+0.00514$) and the 3-way Ridge+LightGBM+XGBoost blend ($+0.00382$, $\text{Rank IC} = +0.0729$; validation $R_w^2 = +0.00640$) remained positive. Row-level Conformalized Quantile Regression with ACI achieved $89.9\%$ empirical coverage (target $90.0\%$) across $1.50\text{M}$ individual predictions and reduced MSE monotonically by $43.1\%$ (from $0.8158$ to $0.4640$) at $50\%$ selective coverage. Extending via out-of-core partition streaming (\texttt{run\_jane\_street\_full\_streaming.py}, peak RSS $2.23\text{ GB}$) to unseen \texttt{partition\_id=3} ($4{,}016{,}784$ rows, \texttt{date\_id} $510\text{--}679$), all three individual models degraded below Zero (Ridge $-0.00183$, LightGBM $-0.00103$, XGBoost $-0.00480$), whereas \texttt{Blend3} remained positive ($R_w^2 = +0.00167$).
+\section{Discussion \& Limitations}
+Our results demonstrate a sharp contrast between point prediction and uncertainty quantification under nonstationarity: aggressive adaptation often degrades noisy return forecasts, whereas cross-model ensembling stabilizes $R_w^2$ and online conformal calibration (ACI / CQR+ACI) reliably preserves coverage and enables high-leverage abstention. Key limitations include Jane Street feature/target anonymization (preventing direct macroeconomic attribution or executable trading PnL claims) and the 1-day delayed-label assumption.
 
-\section{Discussion}
-\textit{[Pending empirical results.]}
+\section{Conclusion \& Reproducibility}
+\textsc{Signal} provides an end-to-end, memory-bounded benchmark for uncertainty-aware financial ML. All code (\texttt{src/signal\_lab/}), configurations (\texttt{configs/}), 11 unit tests (\texttt{tests/}), and 30 structured notebooks (\texttt{notebooks/}) are version-controlled and verified via automated CI.
 
-\section{Limitations}
-% Anonymization of Jane Street features/targets, non-tradability of responder_6, delayed-label assumptions, and compute constraints.
-
-\section{Conclusion}
-\textit{[Pending empirical results.]}
-
-\section{Reproducibility Statement}
-All reusable code is versioned in \texttt{src/signal\_lab/}, configuration files in \texttt{configs/}, unit tests in \texttt{tests/}, and 30 structured notebooks in \texttt{notebooks/}.
-
-\bibliographystyle{plain}
+\bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
 \end{document}
