@@ -62,3 +62,28 @@ def add_lagged_responder_features(
     return df.join(daily_stats, on=["date_id", "symbol_id"], how="left").with_columns(
         [pl.col(c).fill_null(0.0) for c in lag_cols]
     )
+
+
+def add_cross_sectional_and_time_features(
+    df: pl.DataFrame,
+    feature_cols: Sequence[str],
+    group_cols: Sequence[str] = ("date_id", "time_id"),
+    time_col: str = "time_id",
+    max_time_id: float = 850.0,
+) -> pl.DataFrame:
+    """Add strictly causal cross-sectional z-scores and cyclical intraday time_id features."""
+    import math
+
+    exprs: list[pl.Expr] = []
+    if time_col in df.columns:
+        angle = 2.0 * math.pi * pl.col(time_col).cast(pl.Float64) / max_time_id
+        exprs.append(angle.sin().cast(pl.Float32).alias("time_sin"))
+        exprs.append(angle.cos().cast(pl.Float32).alias("time_cos"))
+
+    for col in feature_cols:
+        if col in df.columns:
+            mean_g = pl.col(col).mean().over(list(group_cols))
+            std_g = pl.col(col).std().over(list(group_cols)).fill_null(1.0)
+            exprs.append(((pl.col(col) - mean_g) / (std_g + 1e-6)).cast(pl.Float32).alias(f"{col}_cs_z"))
+
+    return df.with_columns(exprs) if exprs else df

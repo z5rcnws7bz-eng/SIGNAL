@@ -58,3 +58,23 @@ class AdaptiveConformalPredictor:
         q_norm = split_conformal_quantile(normalized_scores, alpha=self.alpha_t)
         half_width = q_norm * max(float(current_scale), eps)
         return float(y_pred - half_width), float(y_pred + half_width)
+
+
+def cqr_conformity_scores(y_true: np.ndarray, q_low: np.ndarray, q_high: np.ndarray) -> np.ndarray:
+    """Compute Conformalized Quantile Regression (Romano et al., 2019) nonconformity scores."""
+    yt = np.asarray(y_true, dtype=float)
+    return np.maximum(np.asarray(q_low, dtype=float) - yt, yt - np.asarray(q_high, dtype=float))
+
+
+class ConformalizedQuantileACI(AdaptiveConformalPredictor):
+    """Row-level Conformalized Quantile Regression with Adaptive Conformal Inference."""
+
+    def cqr_interval(
+        self,
+        q_low: float,
+        q_high: float,
+        calibration_scores: np.ndarray,
+    ) -> tuple[float, float]:
+        """Return calibrated [q_low - q, q_high + q] interval using current alpha_t."""
+        q = float(np.quantile(calibration_scores, min(max(1.0 - self.alpha_t, 0.0), 1.0), method="higher"))
+        return float(q_low - q), float(q_high + q)

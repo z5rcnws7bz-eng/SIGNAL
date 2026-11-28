@@ -181,3 +181,37 @@ def test_add_lagged_responder_features_strictly_causal() -> None:
     assert out.filter(pl.col("date_id") == 0)["responder_6_lag1_dmean"].to_list() == [0.0, 0.0]
     assert out.filter(pl.col("date_id") == 1)["responder_6_lag1_dmean"].to_list() == [2.0, 2.0]
     assert out.filter(pl.col("date_id") == 1)["responder_6_lag1_dlast"].to_list() == [3.0, 3.0]
+
+
+def test_cross_sectional_xgboost_and_row_cqr() -> None:
+    import polars as pl
+
+    from signal_lab.features import add_cross_sectional_and_time_features
+    from signal_lab.models.tree import LightGBMQuantilePair, XGBoostBaseline
+    from signal_lab.uncertainty import ConformalizedQuantileACI, cqr_conformity_scores
+
+    df = pl.DataFrame(
+        {
+            "date_id": [0, 0, 0, 1, 1, 1],
+            "time_id": [0, 0, 0, 100, 100, 100],
+            "feature_00": [1.0, 2.0, 3.0, 10.0, 20.0, 30.0],
+        }
+    )
+    cs = add_cross_sectional_and_time_features(df, feature_cols=("feature_00",))
+    assert "time_sin" in cs.columns and "feature_00_cs_z" in cs.columns
+    # Cross-sectional z-scores should have ~0 mean within each (date_id, time_id)
+    assert abs(cs.filter(pl.col("date_id") == 1)["feature_00_cs_z"].mean()) < 1e-5
+
+    rng = np.random.default_rng(23)
+    X = rng.normal(size=(120, 4))
+    y = 0.5 * X[:, 0] + 0.2 * rng.normal(size=120)
+    xgb = XGBoostBaseline(n_estimators=10, max_depth=3).fit(X[:80], y[:80])
+    assert xgb.predict(X[80:]).shape == (40,)
+
+    qp = LightGBMQuantilePair(alpha=0.10, n_estimators=20, max_depth=3).fit(X[:80], y[:80])
+    lo_c, hi_c = qp.predict_quantiles(X[80:100])
+    scores = cqr_conformity_scores(y[80:100], lo_c, hi_c)
+    cqr = ConformalizedQuantileACI(alpha=0.10, gamma=0.05)
+    lo_t, hi_t = qp.predict_quantiles(X[100:101])
+    i_lo, i_hi = cqr.cqr_interval(float(lo_t[0]), float(hi_t[0]), scores)
+    assert i_lo <= i_hi

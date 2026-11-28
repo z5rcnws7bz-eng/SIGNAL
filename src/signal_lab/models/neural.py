@@ -100,7 +100,9 @@ class _BaseTorchRegressor:
         )
 
         self.net = self._build_net(X_s.shape[1]).to(self.device)
-        opt = torch.optim.AdamW(self.net.parameters(), lr=self.lr, weight_decay=1e-4)
+        opt = torch.optim.AdamW(self.net.parameters(), lr=self.lr, weight_decay=1e-2)
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(self.epochs, 1))
+        huber = nn.SmoothL1Loss(reduction="none", beta=1.0)
 
         ds = torch.utils.data.TensorDataset(
             torch.from_numpy(X_s), torch.from_numpy(y_arr), torch.from_numpy(w_arr)
@@ -113,9 +115,11 @@ class _BaseTorchRegressor:
                 xb, yb, wb = xb.to(self.device), yb.to(self.device), wb.to(self.device)
                 opt.zero_grad()
                 pred = self.net(xb)
-                loss = torch.mean(wb * (pred - yb) ** 2)
+                loss = torch.mean(wb * huber(pred, yb))
                 loss.backward()
+                torch.nn.utils.clip_grad_norm_(self.net.parameters(), max_norm=1.0)
                 opt.step()
+            scheduler.step()
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:
