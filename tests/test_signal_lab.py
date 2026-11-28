@@ -128,3 +128,20 @@ def test_volatility_normalized_aci_and_stats_and_logger(tmp_path: Path) -> None:
         is_synthetic=True,
     )
     assert log_path.exists()
+
+
+def test_regime_stratified_rmse_and_moe() -> None:
+    from signal_lab.evaluation.metrics import regime_stratified_rmse
+    from signal_lab.models.moe import RegimeMixtureOfExperts
+
+    rng = np.random.default_rng(11)
+    X = rng.normal(size=(100, 3))
+    X[:, 1] = np.abs(X[:, 1])  # causal vol proxy
+    y = np.where(X[:, 1] <= np.median(X[:, 1]), 0.8 * X[:, 0], -0.8 * X[:, 0]) + 0.05 * rng.normal(size=100)
+
+    moe = RegimeMixtureOfExperts(alpha=1.0, vol_col_idx=1).fit(X[:70], y[:70])
+    preds = moe.predict(X[70:])
+    regimes = np.where(X[70:, 1] <= moe.vol_threshold_, "low_vol", "high_vol")
+    strat = regime_stratified_rmse(y[70:], preds, regimes)
+    assert "worst_regime_rmse" in strat
+    assert strat["worst_regime_rmse"] < 0.5

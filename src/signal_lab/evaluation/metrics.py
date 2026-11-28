@@ -53,3 +53,20 @@ def empirical_coverage(y_true: np.ndarray, lower: np.ndarray, upper: np.ndarray)
 def mean_interval_width(lower: np.ndarray, upper: np.ndarray) -> float:
     """Mean width of prediction intervals."""
     return float(np.mean(np.asarray(upper, dtype=float) - np.asarray(lower, dtype=float)))
+
+
+def regime_stratified_rmse(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    regime_labels: np.ndarray,
+) -> dict[str, float]:
+    """Compute RMSE per regime label and worst-regime RMSE."""
+    yt = np.asarray(y_true, dtype=float)
+    yp = np.asarray(y_pred, dtype=float)
+    reg = np.asarray(regime_labels)
+    out: dict[str, float] = {}
+    for label in np.unique(reg):
+        mask = reg == label
+        out[str(label)] = rmse(yt[mask], yp[mask])
+    out["worst_regime_rmse"] = max(out.values()) if out else 0.0
+    return out
