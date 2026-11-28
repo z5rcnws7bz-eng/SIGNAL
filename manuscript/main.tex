@@ -88,7 +88,7 @@ Table~\ref{tab:ind49} shows that on low-SNR daily equity returns, no parametric 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.72\linewidth]{../artifacts/figures/publication/fig06_regime_comparison.pdf}
+\includegraphics[width=0.65\linewidth]{../artifacts/figures/publication/fig06_regime_comparison.pdf}
 \caption{Locked holdout (2018--2026) regime-stratified RMSE and empirical coverage across Low, Normal, and High volatility regimes.}
 \label{fig:regime}
 \end{figure*}
@@ -101,9 +101,9 @@ On \texttt{partition\_id=0} ($1{,}944{,}210$ rows, \texttt{date\_id} $0\text{--}
 
 Scaling to \texttt{partitions 0--2} ($7{,}785{,}330$ rows, $103$ features including cross-sectional $z$-scores and cyclical \texttt{time\_id}, $7.89\text{ GB}$ peak RSS) revealed stronger long-horizon shift: on the $1.50\text{M}$-row holdout (\texttt{date\_id} $432\text{--}509$), Ridge ($-0.00707$) and LightGBM ($-0.00978$) turned negative while XGBoost~\cite{chen2016xgboost} ($+0.00514$) and \texttt{Blend3} ($+0.00382$) stayed positive. Row-level CQR+ACI achieved $89.9\%$ coverage across $1.50\text{M}$ predictions and cut MSE by $43.1\%$ ($0.8158 \to 0.4640$) at $50\%$ selective coverage. Finally, streaming unseen \texttt{partition\_id=3} ($4{,}016{,}784$ rows, \texttt{date\_id} $510\text{--}679$, $2.23\text{ GB}$ peak RSS) confirmed that \texttt{Blend3} ($R_w^2 = +0.00167$) remained positive even when all three individual models scored negative (Ridge $-0.00183$, LightGBM $-0.00103$, XGBoost $-0.00480$).
 
-\begin{figure}[t]
+\begin{figure}[ht]
 \centering
-\includegraphics[width=0.88\linewidth]{../artifacts/figures/publication/fig07_jane_street_benchmark.pdf}
+\includegraphics[width=0.80\linewidth]{../artifacts/figures/publication/fig07_jane_street_benchmark.pdf}
 \caption{Dataset A (\texttt{partition\_id=0}, \texttt{date\_id} 100--144): Weighted zero-mean $R_w^2$ across model families.}
 \label{fig:js}
 \end{figure}
