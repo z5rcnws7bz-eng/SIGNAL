@@ -65,10 +65,16 @@ class SequentialEvaluator:
         weights: np.ndarray | None = None,
         budget: AdaptationBudget | None = None,
         drift_scores: dict[int, float] | None = None,
+        time_ids: np.ndarray | None = None,
     ) -> ReplayResult:
-        """Execute chronological replay over sorted unique dates."""
+        """Execute chronological replay over sorted unique dates (and optional intraday time_ids)."""
         w = np.ones(len(y), dtype=float) if weights is None else np.asarray(weights, dtype=float)
-        unique_dates = np.sort(np.unique(dates))
+        if time_ids is not None:
+            # Intraday stepping over (date_id, time_id) pairs for Jane Street responder_6
+            step_keys = np.asarray(dates, dtype=np.int64) * 1_000_000 + np.asarray(time_ids, dtype=np.int64)
+        else:
+            step_keys = np.asarray(dates, dtype=np.int64)
+        unique_steps = np.sort(np.unique(step_keys))
         process = psutil.Process(os.getpid())
         peak_rss_mb = process.memory_info().rss / (1024**2)
 
@@ -77,8 +83,9 @@ class SequentialEvaluator:
         pending_feedback: deque[tuple[np.ndarray, np.ndarray, np.ndarray]] = deque()
         active_budget = budget or AdaptationBudget(max_updates=0)
 
-        for step_idx, d in enumerate(unique_dates):
-            mask = dates == d
+        for step_idx, step_val in enumerate(unique_steps):
+            mask = step_keys == step_val
+            d = int(dates[mask][0])
             X_step = X[mask]
 
             t0 = time.perf_counter_ns()
@@ -94,7 +101,7 @@ class SequentialEvaluator:
                 X_rel, y_rel, w_rel = pending_feedback.popleft()
                 should_update = False
                 if self.drift_threshold is not None and drift_scores is not None:
-                    score = drift_scores.get(int(d), 0.0)
+                    score = drift_scores.get(d, 0.0)
                     should_update = should_trigger_drift_retrain(score, self.drift_threshold, active_budget)
                 elif self.scheduled_interval is not None and (step_idx + 1) % self.scheduled_interval == 0:
                     should_update = active_budget.can_update()

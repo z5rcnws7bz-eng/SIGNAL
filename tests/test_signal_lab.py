@@ -145,3 +145,19 @@ def test_regime_stratified_rmse_and_moe() -> None:
     strat = regime_stratified_rmse(y[70:], preds, regimes)
     assert "worst_regime_rmse" in strat
     assert strat["worst_regime_rmse"] < 0.5
+
+
+def test_intraday_sequential_replay_and_neural_baselines() -> None:
+    from signal_lab.models.neural import GRUBaseline, MLPBaseline, PatchTSTBaseline
+
+    rng = np.random.default_rng(19)
+    dates = np.repeat(np.array([1, 2, 3, 4]), 6)
+    time_ids = np.tile(np.array([0, 0, 1, 1, 2, 2]), 4)
+    X = rng.normal(size=(24, 8)).astype(np.float32)
+    y = 0.4 * X[:, 0] + 0.05 * rng.normal(size=24)
+
+    for cls in (MLPBaseline, GRUBaseline, PatchTSTBaseline):
+        model = cls(epochs=2).fit(X[:12], y[:12])
+        res = SequentialEvaluator(label_delay_steps=1).run(model, X[12:], y[12:], dates[12:], time_ids=time_ids[12:])
+        assert res.y_pred.shape == (12,)
+        assert len(res.latencies_ms) == 6  # 2 days * 3 time_ids

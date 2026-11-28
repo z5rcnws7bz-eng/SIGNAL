@@ -44,7 +44,7 @@ Under distribution shift, Adaptive Conformal Inference updates the miscoverage l
 % Chronological walk-forward evaluation, causal feature engineering, delayed-label simulation, matched update budgets, and locked holdout.
 
 \section{Results}
-\textit{[Empirical results below reflect Dataset C (Kenneth R. French Daily Factors and 49-Industry Portfolios, 1975--2026). Datasets A (Jane Street) and B (OFR FTSFR) remain pending acquisition.]}
+\textit{[Empirical results below reflect Dataset B (OFR FTSFR Fed Yield Curve) and Dataset C (Kenneth R. French Daily Factors and 49-Industry Portfolios, 1975--2026). Dataset A (Jane Street) remains pending Kaggle API credentials.]}
 
 \begin{table}[h]
 \centering
@@ -88,6 +88,9 @@ On uncertainty calibration at $\alpha = 0.10$ (90\% target coverage), Static Spl
 \includegraphics[width=0.92\linewidth]{../artifacts/figures/publication/fig06_regime_comparison.pdf}
 \caption{Locked holdout (2018--2026) regime-stratified RMSE and empirical coverage across Low, Normal, and High volatility regimes.}
 \end{figure}
+
+\subsection{Independent Cross-Market Validation (OFR FTSFR Fed Yield Curve)}
+On daily 10-year zero-coupon Treasury yield changes ($n_{\text{train}}=5{,}116$, $n_{\text{eval}}=5{,}116$), the Zero baseline ($R_w^2 = 0.00000$, $\text{RMSE}=0.05878$) outperformed Static Ridge ($-0.00248$), Drift EWMA Ridge ($-0.05107$), PatchTST ($-0.05514$), GRU ($-0.09806$), and MLP ($-0.10552$). On 90\% interval calibration, Static Conformal dropped to $73.2\%$ coverage, whereas ACI ($89.7\%$) and Volatility-Normalized ACI ($90.0\%$) maintained nominal reliability across interest-rate regimes.
 
 \section{Discussion}
 \textit{[Pending empirical results.]}

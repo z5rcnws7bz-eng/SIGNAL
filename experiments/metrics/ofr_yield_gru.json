@@ -1,0 +1,22 @@
+{
+  "run_id": "ofr_yield_gru",
+  "timestamp_utc": "2026-11-28T02:58:06.697479+00:00",
+  "git_sha": "cfc7ecf",
+  "model_name": "GRU",
+  "dataset_name": "ofr_ftsfr_fed_yield_curve",
+  "is_synthetic": false,
+  "seed": 42,
+  "hardware": {
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+    "python_version": "3.12.16"
+  },
+  "config": {},
+  "metrics": {
+    "r2_weighted": -0.09806290349087976,
+    "mae": 0.04586148329530848,
+    "rmse": 0.06159270966850219,
+    "updates_used": 0.0,
+    "p95_latency_ms": 0.2971595,
+    "peak_memory_mb": 584.22265625
+  }
+}
