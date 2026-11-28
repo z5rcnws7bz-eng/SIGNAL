@@ -161,3 +161,23 @@ def test_intraday_sequential_replay_and_neural_baselines() -> None:
         res = SequentialEvaluator(label_delay_steps=1).run(model, X[12:], y[12:], dates[12:], time_ids=time_ids[12:])
         assert res.y_pred.shape == (12,)
         assert len(res.latencies_ms) == 6  # 2 days * 3 time_ids
+
+
+def test_add_lagged_responder_features_strictly_causal() -> None:
+    import polars as pl
+
+    from signal_lab.features import add_lagged_responder_features
+
+    df = pl.DataFrame(
+        {
+            "date_id": [0, 0, 1, 1],
+            "time_id": [0, 1, 0, 1],
+            "symbol_id": [1, 1, 1, 1],
+            "responder_6": [1.0, 3.0, 100.0, 200.0],
+        }
+    )
+    out = add_lagged_responder_features(df, responder_cols=("responder_6",), lag_days=1)
+    # date_id=0 has no prior day -> 0.0; date_id=1 must see date_id=0 mean (2.0) and last (3.0), never 100/200
+    assert out.filter(pl.col("date_id") == 0)["responder_6_lag1_dmean"].to_list() == [0.0, 0.0]
+    assert out.filter(pl.col("date_id") == 1)["responder_6_lag1_dmean"].to_list() == [2.0, 2.0]
+    assert out.filter(pl.col("date_id") == 1)["responder_6_lag1_dlast"].to_list() == [3.0, 3.0]
