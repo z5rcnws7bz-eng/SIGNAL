@@ -2,15 +2,18 @@
 % For blind peer review, replace `nonacm` with `review,anonymous`.
 \documentclass[sigconf,nonacm]{acmart}
 % Note: acmart already loads amsmath, newtxmath, booktabs, and graphicx.
+\settopmatter{printacmref=false}
 
 \title{Adaptive Financial Machine Learning Under Distribution Shift: Uncertainty-Aware Forecasting and Regime Generalization in Nonstationary Markets}
 
-\author{SIGNAL Research Project}
+\author{Jace E. Roman}
 \affiliation{%
-  \institution{qevora.finance}
+  \institution{Temple University}
+  \city{Philadelphia}
+  \state{PA}
   \country{USA}
 }
-\email{research@qevora.finance}
+\email{jace@qevora.dev}
 
 \begin{abstract}
 Financial markets are inherently nonstationary: statistical relationships learned from historical data decay or invert across shifting macroeconomic and microstructure regimes. We present \textsc{Signal}, a reproducible computational benchmark investigating whether drift-triggered model adaptation and Adaptive Conformal Inference (ACI) improve out-of-sample forecasting and uncertainty reliability under delayed ground-truth feedback and matched computational budgets. Across three independent financial benchmarks---Dataset~A (Jane Street intraday \texttt{responder\_6}, $11{,}802{,}114$ rows across \texttt{date\_id} $0\text{--}679$), Dataset~B (U.S.\ Treasury OFR FTSFR Federal Reserve yield curve, $13{,}787$ daily observations), and Dataset~C (Kenneth R.\ French Daily Factors and 49-Industry Portfolios, $1975\text{--}2026$)---we observe two consistent empirical findings. First, naive frequent adaptation degrades point accuracy on low-signal daily returns, whereas a variance-reducing ensemble (\texttt{Blend3}: Ridge + LightGBM + XGBoost) preserves positive weighted zero-mean $R_w^2$ on Jane Street even when individual models degrade under long-horizon shift ($R_w^2 = +0.00167$ on unseen \texttt{partition\_id=3}, $4.02\text{M}$ rows, within a $2.23\text{ GB}$ peak memory footprint). Second, static split conformal intervals under-cover during volatility spikes ($73.1\%\text{--}85.0\%$ vs.\ $90\%$ target), whereas ACI and row-level Conformalized Quantile Regression (CQR+ACI) maintain near-nominal coverage ($89.7\%\text{--}90.4\%$) and enable monotonic $43.1\%\text{--}63.0\%$ MSE reductions via selective abstention.
@@ -20,6 +23,7 @@ Financial markets are inherently nonstationary: statistical relationships learne
 
 \begin{document}
 \maketitle
+\pagestyle{plain}
 
 \section{Introduction}
 Supervised machine learning models deployed in quantitative finance face continuous distribution shift: volatility clusters, factor premia rotate, and microstructure relationships decay after deployment. Conventional pipelines train static models on historical windows, issue point predictions without calibrated uncertainty, and retrain on fixed calendar schedules regardless of computational cost or regime change.
@@ -84,7 +88,7 @@ Table~\ref{tab:ind49} shows that on low-SNR daily equity returns, no parametric 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.88\linewidth]{../artifacts/figures/publication/fig06_regime_comparison.pdf}
+\includegraphics[width=0.72\linewidth]{../artifacts/figures/publication/fig06_regime_comparison.pdf}
 \caption{Locked holdout (2018--2026) regime-stratified RMSE and empirical coverage across Low, Normal, and High volatility regimes.}
 \label{fig:regime}
 \end{figure*}
@@ -99,7 +103,7 @@ Scaling to \texttt{partitions 0--2} ($7{,}785{,}330$ rows, $103$ features includ
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{../artifacts/figures/publication/fig07_jane_street_benchmark.pdf}
+\includegraphics[width=0.88\linewidth]{../artifacts/figures/publication/fig07_jane_street_benchmark.pdf}
 \caption{Dataset A (\texttt{partition\_id=0}, \texttt{date\_id} 100--144): Weighted zero-mean $R_w^2$ across model families.}
 \label{fig:js}
 \end{figure}
