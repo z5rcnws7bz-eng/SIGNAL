@@ -1,14 +1,24 @@
 % ACM International Conference on AI in Finance (ICAIF) / acmart sigconf template
 % For blind peer review, replace `nonacm` with `review,anonymous`.
 \documentclass[sigconf,nonacm]{acmart}
-% Note: acmart already loads amsmath, newtxmath, booktabs, and graphicx.
+% Note: acmart already loads amsmath, newtxmath, booktabs, graphicx, and hyperref.
 \settopmatter{printacmref=false}
+\definecolor{CiteGreen}{RGB}{0,145,55}
+\definecolor{LinkBlue}{RGB}{0,95,180}
+\hypersetup{
+  colorlinks=true,
+  citecolor=CiteGreen,
+  linkcolor=LinkBlue,
+  urlcolor=LinkBlue
+}
+\emergencystretch=3em
 
 \title{Adaptive Financial Machine Learning Under Distribution Shift: Uncertainty-Aware Forecasting and Regime Generalization in Nonstationary Markets}
 
-\author{Jace E. Roman}
+\author{Jace E. Roman\textsuperscript{a,*}}
+\authornote{Corresponding author. Email: \texttt{jace@qevora.dev}.}
 \affiliation{%
-  \institution{Temple University}
+  \institution{\textsuperscript{a}Temple University}
   \city{Philadelphia}
   \state{PA}
   \country{USA}
@@ -58,10 +68,10 @@ To prevent cross-domain contamination, all three datasets are evaluated as indep
   \item \textbf{Dataset B (OFR FTSFR)}: Federal Reserve GSW zero-coupon Treasury yield curve (\texttt{fed\_yield\_curve}, $13{,}787$ daily rows), predicting daily 10-year yield changes ($\Delta \text{SVENY10}$).
   \item \textbf{Dataset C (Kenneth French)}: Daily Fama-French 5 Factors, Momentum, and 49 Industry Portfolios ($1975\text{--}2026$, $639{,}156$ panel rows).
 \end{itemize}
-All feature engineering (\texttt{add\_causal\_rolling\_features}, \texttt{add\_lagged\_responder\_features}, \texttt{add\_cross\_sectional\_and\_time\_features}) is strictly causal, and all sequential evaluations enforce $\Delta \ge 1$-day delayed label feedback via \texttt{SequentialEvaluator}.
+All feature engineering---causal rolling statistics, 1-day lagged responders, cross-sectional $z$-scores, and cyclical \texttt{time\_id} encodings in \texttt{signal\_lab.features}---is strictly causal, and all sequential evaluations enforce $\Delta \ge 1$-day delayed label feedback via \texttt{SequentialEvaluator}.
 
 \section{Experimental Design}
-Models are compared at matched adaptation budgets (\texttt{AdaptationBudget}) across chronological walk-forward splits with untouched locked final holdouts: \texttt{2018--2026} ($95{,}893$ rows) for Dataset~C, and \texttt{date\_id} $432\text{--}509$ ($1.50\text{M}$ rows) plus out-of-core \texttt{partition\_id=3} ($4.02\text{M}$ rows) for Dataset~A.
+Models are compared at matched adaptation budgets (\texttt{Adaptation\-Budget}) across chronological walk-forward splits with untouched locked final holdouts: \texttt{2018--2026} ($95{,}893$ rows) for Dataset~C, and \texttt{date\_id} $432\text{--}509$ ($1.50\text{M}$ rows) plus out-of-core \texttt{partition\_id=3} ($4.02\text{M}$ rows) for Dataset~A.
 
 \section{Results}
 
