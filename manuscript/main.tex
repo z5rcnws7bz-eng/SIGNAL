@@ -44,7 +44,26 @@ Under distribution shift, Adaptive Conformal Inference updates the miscoverage l
 % Chronological walk-forward evaluation, causal feature engineering, delayed-label simulation, matched update budgets, and locked holdout.
 
 \section{Results}
-\textit{[Pending empirical execution of Phases I--V.]}
+\textit{[Empirical results below reflect Dataset C (Kenneth R. French Daily Factors and 49-Industry Portfolios, 1975--2026). Datasets A (Jane Street) and B (OFR FTSFR) remain pending acquisition.]}
+
+\begin{table}[h]
+\centering
+\caption{49-Industry Cross-Sectional Panel: Validation (1995--2018) and Locked Holdout (2018--2026) at Matched Update Budgets.}
+\begin{tabular}{lcccc}
+\toprule
+Model & Val $R_w^2$ & Val Rank IC & Holdout $R_w^2$ & Holdout Rank IC \\
+\midrule
+Zero Baseline & $0.00000$ & $0.0000$ & $0.00000$ & $0.0000$ \\
+Static Ridge & $-0.02173$ & $-0.0010$ & $-0.00602$ & $-0.0128$ \\
+Drift EWMA Ridge & $-0.01024$ & $-0.0054$ & $-0.01388$ & $+0.0028$ \\
+Static LightGBM & $-0.01509$ & $+0.0107$ & $-0.02570$ & $+0.0114$ \\
+Scheduled LightGBM & $-0.02236$ & $+0.0118$ & $-0.02288$ & $+0.0122$ \\
+Drift LightGBM & $-0.01303$ & $+0.0017$ & $-0.02272$ & $+0.0127$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On uncertainty calibration at $\alpha = 0.10$ (90\% target coverage), Static Split Conformal under-covered on both validation ($73.1\%$) and locked holdout ($85.0\%$), whereas Volatility-Normalized ACI maintained $89.8\%$ (validation) and $89.9\%$ (holdout, $\gamma=0.05$) coverage and reduced MSE by $63\%$ on daily market factors at $50\%$ selective coverage.
 
 \section{Discussion}
 \textit{[Pending empirical results.]}
