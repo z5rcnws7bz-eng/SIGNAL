@@ -86,9 +86,9 @@ Drift LightGBM & $-0.01303$ & $+0.0017$ & $-0.02272$ & $+0.0127$ & $10$ & $1.53\
 
 Table~\ref{tab:ind49} shows that on low-SNR daily equity returns, no parametric model beats the Zero baseline in raw $R_w^2$, though Drift-Triggered LightGBM outperforms Static LightGBM on validation ($\text{DM} = -3.156$, $p = 0.0016$) and holdout ($\text{DM} = -1.853$, $p = 0.0639$). On 90\% interval calibration, Static Conformal under-covered ($73.1\%$ validation; $85.0\%$ holdout; $81.2\%$ in High-Vol holdout regimes), whereas ACI maintained $89.6\%$ validation coverage and balanced regime coverage ($87.1\%\text{--}91.1\%$, Figure~\ref{fig:regime}). On daily \texttt{Mkt-RF}, selective abstention via Volatility-Normalized ACI reduced MSE by $63.0\%$ ($1.6248 \to 0.5991$) at $50\%$ coverage.
 
-\begin{figure*}[t]
+\begin{figure*}[ht]
 \centering
-\includegraphics[width=0.65\linewidth]{../artifacts/figures/publication/fig06_regime_comparison.pdf}
+\includegraphics[width=0.60\linewidth]{../artifacts/figures/publication/fig06_regime_comparison.pdf}
 \caption{Locked holdout (2018--2026) regime-stratified RMSE and empirical coverage across Low, Normal, and High volatility regimes.}
 \label{fig:regime}
 \end{figure*}
