@@ -15,6 +15,8 @@ dependencies = [
     "matplotlib>=3.9",
     "pyyaml>=6.0",
     "nbformat>=5.10",
+    "psutil>=5.9",
+    "requests>=2.32",
 ]
 
 [project.optional-dependencies]
@@ -22,9 +24,6 @@ ml = [
     "lightgbm>=4.4",
     "xgboost>=2.1",
     "torch>=2.3",
-    "river>=0.21",
-    "mapie>=0.8",
-    "ruptures>=1.1",
 ]
 dev = [
     "pytest>=8.2",
@@ -47,3 +46,11 @@ pythonpath = ["src"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
